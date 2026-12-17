@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Blocks all network requests from this page, so roster data cannot be sent anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Incident Report Catalyst</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 16px/1.45 Roboto, system-ui, "Segoe UI", sans-serif; margin: 0; background: #f3f6f7; color: #222222; }
+  main { max-width: 1060px; margin: 0 auto; padding: 18px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  section { background: #fff; border: 1px solid #dfe1e6; border-radius: 10px; padding: 16px; margin-top: 14px; }
+  .muted { color: #5f6570; font-size: .9rem; }
+  .warn { color: #9a4d00; }
+  .ok { display: flex; align-items: center; gap: 10px; color: #14682f; background: #e6f4ea; border: 1px solid #9fd0ae; border-radius: 8px; padding: 10px 12px; font-size: 1.05rem; }
+  .ok::before { content: "\2713"; display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #1e8e3e; color: #fff; font-weight: 700; }
+  label { display: block; font-size: .85rem; font-weight: 600; margin: 8px 0 3px; }
+  input, select, textarea { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid #b9bdc6; border-radius: 6px; background: #fff; }
+  input[type=checkbox] { width: auto; }
+  .btn { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; border: 1px solid #1d48c0; background: #fff; color: #1d48c0; cursor: pointer; text-decoration: none; }
+  .btn.primary { background: #1d48c0; color: #fff; }
+  .btn.small { padding: 3px 9px; font-size: .85rem; }
+  .btn:disabled, #open:not([href]) { opacity: .45; cursor: default; }
+  .paste { border: 2px dashed #1d48c0; border-radius: 10px; min-height: 96px; padding-top: 34px; text-align: center; resize: none; font-weight: 600; }
+  .paste.over { background: #eaf5f5; }
+  .filelink { display: inline; font: inherit; margin: 0; color: #1d48c0; text-decoration: underline; cursor: pointer; }
+  .steps { margin: 8px 0; padding-left: 20px; font-size: .9rem; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+  .pills button { font: inherit; font-weight: 600; padding: 9px 18px; border-radius: 999px; border: 1px solid #b9bdc6; background: #fff; cursor: pointer; }
+  .pills button[aria-pressed=true] { background: #1d48c0; border-color: #1d48c0; color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 12px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .setup { display: grid; grid-template-columns: 220px 1fr; gap: 14px; align-items: start; }
+  .setup > aside { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow: auto; }
+  @media (max-width: 760px) { .cols, .setup { grid-template-columns: 1fr; } .setup > aside { position: static; } }
+  #search { font-size: 1.15rem; padding: 11px; }
+  #results { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow: auto; }
+  #results button { width: 100%; text-align: left; font: inherit; background: none; border: 0; border-bottom: 1px solid #eceef1; padding: 8px; cursor: pointer; }
+  #results button[aria-current=true] { background: #eaf5f5; box-shadow: inset 4px 0 0 #50c4d9; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: 12px; }
+  td { padding: 5px 6px; border-bottom: 1px solid #eceef1; vertical-align: top; overflow-wrap: anywhere; }
+  td:first-child { color: #5f6570; width: 44%; }
+  .checks label { display: flex; gap: 8px; font-weight: 400; margin: 2px 0; align-items: flex-start; }
+  .checks input { margin-top: 4px; }
+  .chip { display: inline-flex; gap: 6px; align-items: center; background: #eaf5f5; border: 1px solid #50c4d9; border-radius: 999px; padding: 3px 10px; font-size: .85rem; margin: 2px; }
+  .chip[draggable=true] { cursor: grab; }
+  .chip button { border: 0; background: none; cursor: pointer; padding: 0; font: inherit; }
+  .slot { border: 2px dashed #c3c7d0; border-radius: 8px; padding: 6px; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; }
+  .slot select { width: auto; font-size: .85rem; padding: 3px 6px; margin: 2px; }
+  .over { border-color: #1d48c0 !important; background: #eaf5f5 !important; }
+  .drop { display: block; border: 2px dashed #8f96a3; border-radius: 10px; padding: 18px; text-align: center; cursor: pointer; margin: 0; font-weight: 400; }
+  .drop strong { display: block; font-size: 1.05rem; }
+  .drop input { display: none; }
+  .card { border: 1px solid #dfe1e6; border-radius: 10px; background: #fff; padding: 12px; margin-top: 10px; }
+  .card.off { opacity: .6; }
+  .card > .row { flex-wrap: nowrap; }
+  .card .title { font-weight: 600; }
+  .handle { cursor: grab; user-select: none; color: #8f96a3; font-size: 1.3rem; }
+  .switch { position: relative; width: 40px; height: 22px; flex: none; margin: 0; }
+  .switch input { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .switch span { position: absolute; inset: 0; border-radius: 999px; background: #c3c7d0; pointer-events: none; }
+  .switch span::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: left .15s; }
+  .switch input:checked + span { background: #1d48c0; }
+  .switch input:checked + span::after { left: 20px; }
+  .switch input:focus-visible + span { outline: 2px solid #1d48c0; outline-offset: 2px; }
+  summary { cursor: pointer; font-size: .9rem; color: #1d48c0; margin-top: 8px; }
+  .fix { background: #fff6e8; border-radius: 8px; padding: 6px 10px; margin-top: 8px; font-size: .9rem; }
+  .pair { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+  [hidden] { display: none !important; }
+  header { background: #1d48c0; color: #fff; padding: 16px 18px; border-radius: 10px; border-bottom: 6px solid #ffd22b; }
+  header .btn { background: transparent; border-color: #fff; color: #fff; }
+  header .btn.primary { background: #fff; color: #1d48c0; }
+  h2 { color: #1d48c0; }
+  :focus-visible { outline: 3px solid #50c4d9; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Incident Report Catalyst</h1>
+    <nav class="row">
+      <button class="btn" id="tabReport" type="button">Report</button>
+      <button class="btn" id="tabSetup" type="button">Setup</button>
+      <button class="btn" id="startOver" type="button">Reset</button>
+    </nav>
+  </header>
+  <div class="pills" id="pills"></div>
+
+  <div id="report">
+    <section>
+      <h2>1. Load today's roster</h2>
+      <ol class="steps">
+        <li>Open today's roster sheet.</li>
+        <li>Click the small box at the top-left corner (above row 1) to select everything, then press <b>Ctrl+C</b>.</li>
+        <li>Come back here, click the box below and press <b>Ctrl+V</b>.</li>
+      </ol>
+      <textarea id="pasteBox" class="paste" rows="3" placeholder="Click here and press Ctrl+V to paste the whole sheet" aria-label="Paste the whole roster sheet here"></textarea>
+      <div id="status" class="warn" role="status" style="margin:6px 0; font-weight:600">No roster loaded yet.</div>
+      <div class="muted">The roster stays on this computer and is forgotten when you close the page. You can also drop an Excel or CSV file on the box, or <label class="filelink">choose one<input type="file" id="file" accept=".xlsx,.xlsm,.csv" hidden></label>.</div>
+      <div id="sheetRow" hidden><label for="sheet">Sheet</label><select id="sheet"></select></div>
+    </section>
+    <section id="mineBox">
+      <h2>2. Your details <span class="muted">(typed once, remembered on this computer)</span></h2>
+      <div class="muted" style="margin-bottom:8px">Type your CPS email once, so the forms open in your CPS account.</div>
+      <div id="mine" class="grid"></div>
+    </section>
+    <section>
+      <h2>3. Find the student and fill in the report</h2>
+      <input id="search" type="search" placeholder="Type a name or ID, then press Enter" autocomplete="off">
+      <div class="cols">
+        <div><div id="count" class="muted"></div><ul id="results"></ul></div>
+        <div>
+          <div class="row" style="justify-content:space-between"><strong id="who"></strong><button class="btn small" id="clear" type="button">Clear</button></div>
+          <div id="asks"></div>
+          <div class="row" style="margin-top:14px">
+            <a id="open" class="btn primary" target="_blank" rel="noopener noreferrer">Open pre-filled form</a>
+            <button id="copy" class="btn" type="button">Copy link</button>
+          </div>
+          <table id="preview"></table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="setup" hidden>
+    <section>
+      <h2>Update or add a form</h2>
+      <label class="drop" id="formDrop"><strong>Drop a saved form page here</strong>
+        <span class="muted">Open the blank Google Form, press Ctrl+S, choose "Webpage, HTML only", then drop that file here.<br>
+        Questions, choices and field numbers are read for you. A settings file from a teammate also works.</span>
+        <input type="file" id="formFile" accept=".html,.htm,.json"></label>
+      <div id="imported" role="status" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="undo" type="button">Undo</button>
+        <button class="btn primary" id="shareApp" type="button">Download app with this setup</button>
+        <button class="btn" id="shareFile" type="button">Download settings file</button>
+        <button class="btn" id="reset" type="button">Reset to original</button>
+      </div>
+    </section>
+    <section>
+      <div class="grid">
+        <div><label for="formName">Form name (shown on the button)</label><input id="formName"></div>
+        <div><label for="formUrl">Google Form link</label><input id="formUrl"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn small" id="addForm" type="button">+ New empty form</button>
+        <button class="btn small" id="copyForm" type="button">Duplicate this form</button>
+        <button class="btn small" id="delForm" type="button">Delete this form</button>
+      </div>
+    </section>
+    <div class="setup">
+      <aside>
+        <section>
+          <h2>Roster columns</h2>
+          <div class="muted">Drag a column onto a question.</div>
+          <div id="palette"></div>
+          <label for="headerRow">Column names are on row</label>
+          <input id="headerRow" type="number" min="0" placeholder="Automatic">
+        </section>
+      </aside>
+      <div>
+        <section>
+          <h2>Student list</h2>
+          <label>Name shown</label><div id="listName"></div>
+          <label>IDs shown under the name</label><div id="listIds"></div>
+        </section>
+        <div id="cards"></div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="addQuestion" type="button">+ Add a question</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script type="application/json" id="builtin">null</script>
+<script>
+"use strict";
+// Taken before anything is drawn, so "Download app with this setup" can write a clean copy.
+const SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+const $ = id => document.getElementById(id);
+const clone = x => JSON.parse(JSON.stringify(x));
+const uid = () => "q" + Math.random().toString(36).slice(2, 9);
+const norm = s => String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+const OTHER = "__other__";
+
+/* ---------- Reading .xlsx (a zip of XML files) and .csv, with no libraries ---------- */
+async function unzip(buf) {
+  const view = new DataView(buf), bytes = new Uint8Array(buf);
+  let end = buf.byteLength - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error("This is not a valid .xlsx file (it may be password protected).");
+  const files = {};
+  let p = view.getUint32(end + 16, true);
+  for (let i = view.getUint16(end + 10, true); i > 0; i--) {
+    const method = view.getUint16(p + 10, true), size = view.getUint32(p + 20, true);
+    const nameLen = view.getUint16(p + 28, true), extra = view.getUint16(p + 30, true), comment = view.getUint16(p + 32, true);
+    const local = view.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen));
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    files[name] = { method, data: bytes.subarray(start, start + size) };
+    p += 46 + nameLen + extra + comment;
+  }
+  return async name => {
+    const f = files[name];
+    if (!f) return null;
+    const text = f.method === 0 ? new TextDecoder().decode(f.data)
+      : await new Response(new Blob([f.data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    return new DOMParser().parseFromString(text, "application/xml");
+  };
+}
+const tags = (node, name) => node ? Array.from(node.getElementsByTagNameNS("*", name)) : [];
+const pad = n => String(n).padStart(2, "0");
+
+function dateKind(id, code) {
+  if (id >= 14 && id <= 17) return "d";
+  if ((id >= 18 && id <= 21) || (id >= 45 && id <= 47)) return "t";
+  if (id === 22) return "dt";
+  if (!code) return "";
+  const c = code.replace(/"[^"]*"|\[[^\]]*\]|\\./g, "").toLowerCase();
+  const d = /[dy]/.test(c), t = /[hs]/.test(c);
+  return d && t ? "dt" : d ? "d" : t ? "t" : "";
+}
+function fromSerial(v, kind, base1904) {
+  const serial = v + (base1904 && kind !== "t" ? 1462 : 0);
+  const d = new Date(Math.round((serial - 25569) * 1440) * 60000);
+  const date = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  const time = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  return kind === "d" ? date : kind === "t" ? time : `${date} ${time}`;
+}
+
+async function readXlsx(buf) {
+  const read = await unzip(buf);
+  const book = await read("xl/workbook.xml"), rels = await read("xl/_rels/workbook.xml.rels");
+  if (!book || !rels) throw new Error("Could not find any sheets in this file.");
+  const targets = Object.fromEntries(tags(rels, "Relationship").map(r => [r.getAttribute("Id"), r.getAttribute("Target")]));
+  const base1904 = ["1", "true"].includes(tags(book, "workbookPr")[0]?.getAttribute("date1904"));
+  const strings = tags(await read("xl/sharedStrings.xml"), "si").map(si =>
+    tags(si, "t").filter(t => t.parentNode.localName !== "rPh").map(t => t.textContent).join(""));
+  const styles = await read("xl/styles.xml");
+  const codes = Object.fromEntries(tags(styles, "numFmt").map(n => [n.getAttribute("numFmtId"), n.getAttribute("formatCode")]));
+  const kinds = tags(tags(styles, "cellXfs")[0], "xf").map(x => {
+    const id = Number(x.getAttribute("numFmtId"));
+    return dateKind(id, codes[id]);
+  });
+  const sheets = [];
+  for (const s of tags(book, "sheet")) {
+    if (s.getAttribute("state") && s.getAttribute("state") !== "visible") continue;
+    const rid = Array.from(s.attributes).find(a => a.localName === "id" && a.name !== "id")?.value;
+    const target = targets[rid];
+    if (!target) continue;
+    const xml = await read(target.startsWith("/") ? target.slice(1) : "xl/" + target);
+    const rows = tags(xml, "row").map(row => {
+      const out = [];
+      let next = 0;
+      for (const c of tags(row, "c")) {
+        const letters = (c.getAttribute("r") || "").replace(/\d/g, "");
+        const col = letters ? [...letters].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1 : next;
+        next = col + 1;
+        const type = c.getAttribute("t"), v = tags(c, "v")[0]?.textContent;
+        let value = "";
+        if (type === "inlineStr") value = tags(c, "t").map(t => t.textContent).join("");
+        else if (v === undefined) value = "";
+        else if (type === "s") value = strings[Number(v)] ?? "";
+        else if (type === "str" || type === "e" || type === "b") value = v;
+        else {
+          const kind = kinds[Number(c.getAttribute("s") || 0)];
+          value = kind ? fromSerial(Number(v), kind, base1904) : String(Number(v));
+        }
+        out[col] = value;
+      }
+      return Array.from(out, x => x ?? "");
+    });
+    sheets.push({ name: s.getAttribute("name"), rows });
+  }
+  return sheets;
+}
+
+function readCsv(text) {
+  text = text.replace(/^﻿/, "");
+  const delim = text.split("\n")[0].includes("\t") ? "\t" : ",";
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"' && cell === "") quoted = true;
+    else if (ch === delim) { row.push(cell); cell = ""; }
+    else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if (ch !== "\r") cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+/* ---------- Turning roster values into form values (same rules as main.py) ---------- */
+function toDate(v) {
+  v = String(v ?? "").trim();
+  let y, m, d, hit;
+  if ((hit = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) [, y, m, d] = hit;
+  else if ((hit = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/))) {
+    [, m, d, y] = hit;
+    if (y.length === 2) y = Number(y) > new Date().getFullYear() % 100 ? "19" + y : "20" + y;
+  } else if (/^\d{5}(\.\d+)?$/.test(v)) return fromSerial(Number(v), "d");
+  else return "";
+  const check = new Date(Date.UTC(y, m - 1, d));
+  return check.getUTCMonth() === m - 1 ? `${y}-${pad(m)}-${pad(d)}` : "";
+}
+function toTime(v) {
+  v = String(v ?? "").trim();
+  if (/^0?\.\d+$/.test(v)) v = fromSerial(Number(v), "t");
+  const hit = v.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?m?\.?$/i);
+  if (!hit) return null;
+  let h = Number(hit[1]);
+  const ap = hit[3]?.toLowerCase();
+  if (ap) h = (h % 12) + (ap === "p" ? 12 : 0);
+  if (h > 23 || Number(hit[2]) > 59) return null;
+  return { hour: String(h % 12 || 12), minute: hit[2], ampm: h < 12 ? "AM" : "PM" };
+}
+
+/* ---------- Original setup (both 26-27 forms). Everything here can be changed in the Setup tab. ---------- */
+function defaults() {
+  const LOC = ["IIT Tower", "IIT Stuart", "IIT Retalliata", "IIT Herman Hall", "Orozco", "Pulaski", "Greeley"];
+  const GRADES = ["Pre-K", "K", "1", "2", "3", "4", "5", "6", "7"];
+  const HALL = [["Hermann Hall", "IIT Herman Hall"], ["Herman Hall", "IIT Herman Hall"]];
+  const GRADE_RULES = [["NS", "K"], ["Kindergarten", "K"], ["PK", "Pre-K"], ["PK4", "Pre-K"]];
+  const TYPE_RULES = [["Classical Test", "Classical"], ["Regional Gifted Center Test", "Gifted"],
+    ["Kindergarten", "Gifted & Classical"], ["Kindergarten Test", "Gifted & Classical"]];
+  const col = (...cols) => ({ from: "roster", cols });
+  const firstOf = (...cols) => ({ from: "roster", cols, join: "first" });
+  const mine = detail => ({ from: "mine", detail });
+  const ask = (value = "") => ({ from: "ask", value });
+  const form = (prefix, name, url, list) => ({
+    key: prefix, name, url,
+    questions: list.map(([entry, title, type, extra]) => ({
+      k: prefix + entry, entry: String(entry), title, type, options: [], other: false, required: false, on: true,
+      from: "none", cols: [], join: "together", detail: "", value: "", fallback: "", rules: [], when: [], ...clone(extra)
+    }))
+  });
+  const noharm = form("n", "No-Harm", "https://docs.google.com/forms/d/e/1FAIpQLSeAoWMvZb4YBHkVLQY9crtl6rYvjHnmtauh-ThO-jjtogEDig/viewform", [
+    [366340186, "First & Last Name (Person completing form)", "text", { ...mine("Person completing"), required: true }],
+    [314269650, "Student's First and Last Name", "text", col("first_name", "last_name")],
+    [110216104, "Student ID", "text", firstOf("Test ID")],
+    [128780426, "Student’s DOB", "date", col("student_dob")],
+    [937191474, "Test Date", "date", col("Test Date")],
+    [745249387, "Testing Location", "choice", { ...firstOf("Location", "Testing Location"), options: LOC, rules: HALL, fallback: "IIT Tower" }],
+    [2093506251, "Session Start Time", "time", col("Session Start Time")],
+    [1717642054, "Grade Level", "choice", { ...col("current_grade"), options: GRADES, rules: GRADE_RULES, required: true }],
+    [407589718, "Test Type", "choice", { ...col("Test Type"), options: ["Classical", "Gifted", "EL", "Gifted & Classical", "EEK"], rules: TYPE_RULES, fallback: "Gifted & Classical", required: true }],
+    [501108429, "Leaving time", "time", ask()],
+    [284573221, "Return Time", "time", ask()],
+    [75456398, "Type of testing no-harm irregularity", "choice", { ...ask("Unscheduled Bathroom/Water break"), required: true, other: true,
+      options: ["Unscheduled Bathroom/Water break", "The student did not score points on subtest 5 on the classical test",
+        "Test discontinued. The student did not score 2/2 on the sample items of subtest 5.",
+        "The student did not score points on another section, other than subtest 5.", "Missed 3 or more questions in a row", "Proctor Error (ex:highlight)"] }],
+    [1871808840, "If student missed 3 or more: Detail sections below", "long", { ...ask(), when: [{ k: "n75456398", v: "Missed 3 or more questions in a row" }] }],
+    [1114959095, "If selected other, please describe in detail", "long", { ...ask(), when: [{ k: "n75456398", v: OTHER }] }],
+    [41010573, "Test Completion: Student", "choice", { ...ask(), required: true, options: ["Partially completed the exam", "Did not start exam", "Completed exam"] }],
+    [864074201, "Testers (include all examiners and proctors):", "text", { ...mine("Testers"), required: true }],
+    [808161678, "Supervisor's Name", "text", mine("Supervisor")],
+    [1693743392, "Office Staff", "text", { ...mine("Office staff"), required: true }],
+    [498882964, "Additional Comments", "long", ask()]
+  ]);
+  const individual = [{ k: "s517136643", v: "Individual" }];
+  const group = [{ k: "s517136643", v: "Group (affects the group ex: lights go off, loud noise))" }];
+  const student = [...individual, { k: "s290826883", v: "Yes" }];
+  const irregular = form("s", "Irregularity", "https://docs.google.com/forms/d/e/1FAIpQLScQkqpug13d98qfZlOTXZCcQUDtd8pxYK8_aT_3TkGVUbgsCw/viewform", [
+    [366340186, "Location", "choice", { ...firstOf("Location", "Testing Location"), options: ["IIT Tower", "IIT Herman Hall", "IIT Stuart", "IIT Retalliata", "Orozco", "Pulaski", "Greeley"], rules: HALL, fallback: "IIT Tower", other: true, required: true }],
+    [277242681, "If other location, please identify below", "text", { ...ask(), when: [{ k: "s366340186", v: OTHER }] }],
+    [1075105636, "Date of Incident", "date", { ...col("Test Date"), fallback: "today", required: true }],
+    [639088226, "Person Completing Form", "text", { ...mine("Person completing"), required: true }],
+    [1341126933, "Job Title", "text", { ...mine("Job title"), required: true }],
+    [522271538, "Email Address", "text", { ...mine("Email address"), required: true }],
+    [517136643, "Is this a individual or group irregularity?", "choice", { ...ask("Individual"), required: true, options: ["Individual", group[0].v] }],
+    [261536686, "Type of Irregularity", "checks", { ...ask(), other: true, when: individual,
+      options: ["Illness", "Failure to stop working after time has been called", "Looking ahead or back on a test section that has been already called",
+        "Creating a disturbance or allowing an alarm or phone to sound in the test room", "Writing in test booklet", "Refused to test",
+        "Too upset or distraught to test", "Did not focused/Distracted", "Unable to keep up with pace of exam",
+        "Student self-injury (fall, pencil pokes, nose bleed, etc)", "Incorrect classroom/grade", "Expired IEP/504", "Wrong accommodations/ Accommodations not given"] }],
+    [870131200, "Other: please add details", "long", { ...ask(), when: [{ k: "s261536686", v: OTHER }] }],
+    [1050356144, "If this was an illness, was the nurse informed?", "choice", { ...ask(), when: [{ k: "s261536686", v: "Illness" }], options: ["Yes (if yes, please have nurse complete a separate form).", "No"] }],
+    [283520692, "Student's Name (First and Last)", "text", { ...col("first_name", "last_name"), required: true, when: student }],
+    [1915438839, "Student's Date of Birth", "date", { ...col("student_dob"), required: true, when: student }],
+    [726212124, "Student's Current Grade", "choice", { ...col("current_grade"), options: GRADES, rules: GRADE_RULES, required: true, when: student }],
+    [1452646486, "CPS ID/ TEST ID", "text", { ...firstOf("Test ID", "CPS ID"), when: student }],
+    [1842632429, "Exam Type", "choice", { ...col("Test Type"), options: ["Gifted", "Classical", "APA", "EL-RGC", "Gifted & Classical"], rules: [...TYPE_RULES, ["Accelerated Placement", "APA"], ["EL", "EL-RGC"]], fallback: "Gifted & Classical", required: true, when: student }],
+    [1383063646, "Test Completion", "checks", { ...ask(), required: true, when: student, options: ["Student DID NOT start the test", "Student PARTIALLY completed the test", "Student COMPLETED the test"] }],
+    [1745619730, "If the student partially completed the exam, please specify", "text", { ...ask(), when: [{ k: "s1383063646", v: "Student PARTIALLY completed the test" }] }],
+    [12429111, "Was the parent notified?", "choice", { ...ask(), required: true, options: ["Yes", "No"], when: student }],
+    [2123869023, "Parent Interaction:", "long", { ...ask(), when: [{ k: "s12429111", v: "Yes" }] }],
+    [514980363, "Type of Group Irregularity", "choice", { ...ask(), other: true, when: group,
+      options: ["Loud Noise", "Intercom Disruption", "Lights went off", "Disruptive Odor", "Rodent in Room", "School Bell/ Alarm", "Clock Error", "Room Temperature Changed to either Cold or Hot"] }],
+    [522482881, "Other: Please add details", "long", { ...ask(), when: [{ k: "s514980363", v: OTHER }] }],
+    [22695429, "Narrative: Please describe what occurred:", "long", { ...ask(), when: group }],
+    [290826883, "Does irregularity include a student?", "choice", { ...ask(), required: true, options: ["Yes", "No"], when: group }],
+    [1810901222, "Was a site supervisor notified?", "choice", { ...ask(), options: ["Yes", "No"] }],
+    [92819611, "Who is your site supervisor?", "text", { ...mine("Supervisor"), required: true }],
+    // Left to the person on purpose: typing your name confirms the report is correct.
+    [453335518, "Please type your full name below to verify that the information you entered is correct, to the best of your knowledge", "text", {}]
+  ]);
+  return { stamp: "original", headerRow: 0, list: { name: ["first_name", "last_name"], ids: ["Test ID", "CPS ID", "Enrollwise ID"] }, forms: [noharm, irregular] };
+}
+
+/* ---------- Saved state ---------- */
+const STORE = "incidentFormFiller2";
+const builtin = JSON.parse($("builtin").textContent) || defaults();
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) {}
+// A newer copy of the app (with a different setup) wins over what this computer saved earlier.
+let cfg = saved.cfg && saved.base === builtin.stamp ? saved.cfg : clone(builtin);
+const details = saved.details || {};
+let formKey = saved.form;
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify({ base: builtin.stamp, cfg, details, form: formKey })); } catch (e) {}
+}
+const form = () => cfg.forms.find(f => f.key === formKey) || cfg.forms[0];
+
+/* ---------- Roster ---------- */
+let sheets = [], sheetIndex = 0, headers = [], students = [], selected = null, matches = [];
+const drafts = new Map(); // student row -> { formKey: answers }. Memory only.
+let answers = {};        // what has been typed for the report on screen
+
+const referenced = () => [...cfg.list.name, ...cfg.list.ids, ...cfg.forms.flatMap(f => f.questions.flatMap(q => q.cols))];
+const filled = r => r.filter(x => String(x).trim()).length;
+function findHeader(rows) {
+  if (cfg.headerRow > 0) return Math.min(cfg.headerRow, rows.length) - 1;
+  const known = new Set(referenced().map(norm));
+  let best = -1, score = 1;
+  rows.slice(0, 30).forEach((r, i) => {
+    const n = r.filter(x => known.has(norm(x))).length;
+    if (n > score) { best = i; score = n; }
+  });
+  return best >= 0 ? best : Math.max(0, rows.findIndex(r => filled(r) >= 3));
+}
+function useSheet(index) {
+  sheetIndex = index;
+  const rows = sheets[index].rows, h = findHeader(rows);
+  headers = (rows[h] || []).map(x => String(x).trim());
+  students = rows.slice(h + 1).filter(r => filled(r) >= 2
+    && r.filter((x, i) => String(x).trim() && norm(x) === norm(headers[i])).length < 2);
+  selected = null;
+  answers = {};
+  drafts.clear();
+}
+const colIndex = name => headers.findIndex(h => norm(h) === norm(name));
+function cell(r, name) {
+  const i = colIndex(name);
+  return !r || i < 0 ? "" : String(r[i] ?? "").trim().replace(/^(\d+)\.0$/, "$1");
+}
+const studentName = r => cfg.list.name.map(c => cell(r, c)).filter(Boolean).join(" ");
+
+/* ---------- Answers ---------- */
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const isChoice = q => q.type === "choice" || q.type === "checks";
+const isAt = (q, r) => q.join === "first" ? q.cols.map(c => cell(r, c)).find(Boolean) || "" : q.cols.map(c => cell(r, c)).filter(Boolean).join(" ");
+function matchChoice(q, raw) {
+  const rule = q.rules.find(([from]) => norm(from) === norm(raw));
+  return q.options.find(o => norm(o) === norm(rule ? rule[1] : raw)) || "";
+}
+function convert(q, raw) {
+  if (!raw) return "";
+  if (q.type === "date") return raw === "today" ? today() : toDate(raw);
+  if (q.type === "time") { const t = toTime(raw); return t ? `${pad(t.hour % 12 + (t.ampm === "PM" ? 12 : 0))}:${t.minute}` : ""; }
+  return isChoice(q) ? matchChoice(q, raw) : raw;
+}
+// The value of one question: a string, or a list for tick boxes. `problem` explains a blank.
+function answer(q, r) {
+  let v = "", problem = "";
+  if (q.from === "roster") {
+    const raw = isAt(q, r);
+    v = convert(q, raw);
+    if (raw && !v) problem = `roster says "${raw}"`;
+    if (!raw) v = convert(q, q.fallback);
+  } else if (q.from === "mine") v = convert(q, (details[q.detail] || "").trim());
+  else if (q.from === "ask") v = answers[q.k] ?? (q.type === "checks" ? [q.value].filter(Boolean) : q.value);
+  else if (q.from === "fixed") v = convert(q, q.value);
+  else if (q.from === "today") v = convert(q, "today");
+  if (q.type === "checks") v = [].concat(v || []).filter(Boolean);
+  return { v: typeof v === "string" && q.from === "ask" ? v.trim() : v, problem };
+}
+// A question shows when it is switched on and any one of its "only when" rules is met.
+function visible(q, f, r, seen = new Set()) {
+  if (!q.on) return false;
+  if (!q.when.length) return true;
+  if (seen.has(q.k)) return false;
+  seen.add(q.k);
+  return q.when.some(c => {
+    const other = f.questions.find(x => x.k === c.k);
+    return other && visible(other, f, r, new Set(seen)) && [].concat(answer(other, r).v).includes(c.v);
+  });
+}
+const choiceText = v => v === OTHER ? "Other" : v;
+// Someone signed into more than one Google account would otherwise get the default one, often a personal one.
+const ACCOUNT = "Email address"; // the same value the irregularity form asks for
+function withAccount(link) {
+  const who = (details[ACCOUNT] || "").trim();
+  if (!link || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(who)) return link;
+  const url = new URL(link);
+  if (!/^(docs|drive)\.google\.com$/.test(url.hostname)) return link;
+  url.searchParams.set("authuser", who);
+  return url.href;
+}
+function makeLink(f, r) {
+  let url;
+  try {
+    url = new URL(f.url.trim());
+    if (url.protocol !== "https:" || url.hostname !== "docs.google.com") return "";
+  } catch (e) { return ""; }
+  url.search = "";
+  url.searchParams.set("usp", "pp_url");
+  // Without this, an unfinished earlier response makes Google ask to "Continue current draft?" and can show
+  // that draft, blank student page and all, in place of the details in this link.
+  url.searchParams.set("srd", "true");
+  let any = false;
+  for (const q of f.questions) {
+    if (!q.entry || !visible(q, f, r)) continue;
+    const { v } = answer(q, r), id = "entry." + q.entry;
+    if (!v.length) continue;
+    any = true;
+    if (q.type === "time") {
+      const t = toTime(v);
+      if (t) for (const part of ["hour", "minute", "ampm"]) url.searchParams.set(`${id}_${part}`, t[part]);
+    } else for (const item of [].concat(v)) {
+      if (item === OTHER) {
+        url.searchParams.append(id, "__other_option__");
+        url.searchParams.set(id + ".other_option_response", answers[q.k + ":other"] || "");
+      } else url.searchParams.append(id, item);
+    }
+  }
+  return any ? url.href : "";
+}
+
+/* ---------- Small DOM helpers ---------- */
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k in node && k !== "list") node[k] = v; else node.setAttribute(k, v);
+  }
+  node.append(...kids.filter(x => x !== null && x !== undefined && x !== false));
+  return node;
+}
+function select(options, value, onchange) {
+  const s = el("select", {}, ...options.map(([v, text]) => new Option(text, v)));
+  s.value = value;
+  if (s.selectedIndex < 0) s.selectedIndex = 0;
+  if (onchange) s.onchange = () => onchange(s.value);
+  return s;
+}
+const button = (text, onclick, props = {}) => el("button", { type: "button", className: "btn small", textContent: text, onclick, ...props });
+const labelled = (text, control) => el("div", {}, el("label", {}, text, control));
+// An input suited to the question's answer type, used for reports, defaults and fixed values.
+function control(q, value, onchange, blank = "Choose on the form") {
+  if (isChoice(q)) {
+    const list = [["", blank], ...q.options.map(o => [o, o])];
+    if (q.other) list.push([OTHER, "Other…"]);
+    return select(list, [].concat(value)[0] || "", onchange);
+  }
+  const input = q.type === "long" ? el("textarea", { rows: 2 }) : el("input", { type: q.type === "date" || q.type === "time" ? q.type : "text" });
+  input.value = value === "today" ? "" : value || "";
+  input.oninput = () => onchange(input.value);
+  return input;
+}
+
+/* ---------- Report tab ---------- */
+const isOut = r => {
+  return Object.entries(drafts.get(r) || {}).some(([key, a]) => {
+    const times = (cfg.forms.find(f => f.key === key)?.questions || []).filter(q => q.on && q.type === "time" && q.from === "ask");
+    return times.length > 1 && a[times[0].k] && !a[times[1].k];
+  });
+};
+function search() {
+  const words = $("search").value.toLowerCase().split(/[\s,]+/).filter(Boolean);
+  matches = students.filter(r => {
+    const hay = r.join(" ").toLowerCase();
+    return words.every(w => hay.includes(w));
+  }).sort((a, b) => isOut(b) - isOut(a));
+  $("count").textContent = !students.length ? (words.length ? "No roster loaded yet, so there is nobody to find. Do step 1 first." : "")
+    : matches.length > 50 ? `Showing 50 of ${matches.length}. Keep typing.` : matches.length ? `${matches.length} found. Click a name.` : "No student matches.";
+  $("count").className = students.length && matches.length ? "muted" : "warn";
+  $("results").replaceChildren(...matches.slice(0, 50).map(r => {
+    const b = el("button", { type: "button", onclick: () => choose(r) },
+      el("strong", { textContent: studentName(r) || "(no name)" }),
+      el("div", { className: "muted", textContent: cfg.list.ids.map(c => cell(r, c) && `${c} ${cell(r, c)}`).filter(Boolean).join(" · ") }),
+      isOut(r) && el("div", { className: "warn", textContent: "Out: no return time yet" }));
+    b.setAttribute("aria-current", r === selected);
+    return el("li", {}, b);
+  }));
+}
+function choose(r) {
+  // Anything typed before a student was picked (a group report, say) carries over to them.
+  const draft = r && drafts.get(r)?.[form().key];
+  answers = draft ? { ...draft } : selected ? {} : { ...answers };
+  selected = r;
+  remember();
+  search();
+  renderReport();
+}
+function remember() {
+  if (selected) drafts.set(selected, { ...drafts.get(selected), [form().key]: { ...answers } });
+}
+function setAnswer(key, value) {
+  answers[key] = value;
+  remember();
+}
+function askField(q) {
+  const wrap = el("div", {}, el("label", { textContent: q.title + (q.required ? " *" : "") }));
+  wrap.dataset.k = q.k;
+  const current = answer(q, selected).v;
+  const changed = value => { setAnswer(q.k, value); updateReport(); };
+  const otherBox = () => el("input", { placeholder: "Type the other answer", value: answers[q.k + ":other"] || "",
+    oninput: e => { setAnswer(q.k + ":other", e.target.value); updateReport(); } });
+  let other = null;
+  if (q.type === "checks") {
+    const list = el("div", { className: "checks" }, ...[...q.options, ...(q.other ? [OTHER] : [])].map(o => {
+      const box = el("input", { type: "checkbox", checked: current.includes(o), value: o });
+      box.onchange = () => {
+        changed(Array.from(list.querySelectorAll("input:checked"), x => x.value));
+        other.hidden = !answers[q.k].includes(OTHER);
+      };
+      return el("label", {}, box, choiceText(o));
+    }));
+    wrap.append(list);
+    other = otherBox();
+    other.hidden = !current.includes(OTHER);
+  } else {
+    const input = control(q, current, value => { changed(value); if (other) other.hidden = value !== OTHER; });
+    if (q.type === "time") {
+      wrap.append(el("div", { className: "row" }, el("div", { style: "flex:1" }, input), button("Now", () => {
+        const d = new Date();
+        input.value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        changed(input.value);
+      })));
+    } else wrap.append(input);
+    if (q.other) { other = otherBox(); other.hidden = current !== OTHER; }
+  }
+  if (other) wrap.append(other);
+  return wrap;
+}
+function renderReport() {
+  const f = form();
+  const names = [...new Set([ACCOUNT, ...f.questions.filter(q => q.on && q.from === "mine").map(q => q.detail).filter(Boolean)])];
+  $("mineBox").hidden = !names.length;
+  $("mine").replaceChildren(...names.map(name => {
+    const input = el("input", { value: details[name] || "", oninput: () => { details[name] = input.value; save(); updateReport(); } });
+    return labelled(name === ACCOUNT ? "Your CPS email" : name, input);
+  }));
+  $("asks").replaceChildren(...f.questions.filter(q => q.on && q.from === "ask").map(askField));
+  updateReport();
+}
+// Refreshes what depends on the typed values without rebuilding the inputs, so typing is not interrupted.
+function updateReport() {
+  const f = form(), r = selected;
+  $("who").textContent = r ? "Report for " + (studentName(r) || "(no name)") : "No student picked";
+  $("clear").hidden = !r;
+  for (const node of $("asks").children) {
+    const q = f.questions.find(x => x.k === node.dataset.k);
+    node.hidden = !q || !visible(q, f, r);
+  }
+  const shown = f.questions.filter(q => visible(q, f, r));
+  // Without a student the form would open almost blank, so the button stays off and says why.
+  const needsStudent = !r && shown.some(q => q.from === "roster" && !q.fallback);
+  const link = needsStudent ? "" : withAccount(makeLink(f, r));
+  if (link) $("open").href = link; else $("open").removeAttribute("href");
+  $("copy").disabled = !link;
+  $("open").textContent = link ? "Open pre-filled form" : !needsStudent ? "Nothing to fill yet (check Setup)"
+    : students.length ? "Pick a student first" : "Load the roster first";
+  $("preview").replaceChildren(...(needsStudent ? [el("tr", {}, el("td", { className: "warn", colSpan: 2, textContent: students.length ? "Pick a student from the list to fill in their details." : "No roster loaded yet. Do step 1 first." }))] : []),
+    ...shown.map(q => {
+      const a = answer(q, r);
+      let text = [].concat(a.v).map(v => v === OTHER ? "Other: " + (answers[q.k + ":other"] || "") : v).filter(Boolean).join(", ");
+      if (q.type === "time" && text) { const t = toTime(text); text = t ? `${t.hour}:${t.minute} ${t.ampm}` : ""; }
+      const note = !text ? `Blank: fill in on the form${a.problem ? ` (${a.problem})` : ""}` : q.entry ? text : text + " (no field number, fill in on the form)";
+      return el("tr", {}, el("td", { textContent: q.title }), el("td", { textContent: note, className: text && q.entry ? "" : "warn" }));
+    }));
+}
+
+/* ---------- Setup tab ---------- */
+const history = [];
+const openCards = new Set();
+function commit(change) {
+  history.push(JSON.stringify(cfg));
+  if (history.length > 50) history.shift();
+  change();
+  save();
+  renderAll();
+}
+function rosterColumns() {
+  return headers.filter(Boolean).length ? headers.filter(Boolean) : [...new Set(referenced())];
+}
+function chip(name, onRemove) {
+  const c = el("span", { className: "chip", textContent: name });
+  if (onRemove) c.append(button("✕", onRemove, { className: "", title: "Remove " + name }));
+  else {
+    c.draggable = true;
+    c.ondragstart = e => e.dataTransfer.setData("text/x-column", name);
+  }
+  return c;
+}
+function dropTarget(node, type, onDrop) {
+  node.ondragover = e => { if (e.dataTransfer.types.includes(type)) { e.preventDefault(); node.classList.add("over"); } };
+  node.ondragleave = () => node.classList.remove("over");
+  node.ondrop = e => {
+    const data = e.dataTransfer.getData(type);
+    node.classList.remove("over");
+    if (data) { e.preventDefault(); onDrop(data); }
+  };
+}
+// A box holding roster columns: drag chips in, or pick from the list.
+function slot(cols, set) {
+  const add = name => { if (!cols.some(c => norm(c) === norm(name))) set([...cols, name]); };
+  const box = el("div", { className: "slot" }, ...cols.map((c, i) => chip(c, () => set(cols.filter((x, j) => j !== i)))),
+    select([["", "+ column"], ...rosterColumns().map(c => [c, c])], "", v => v && add(v)));
+  dropTarget(box, "text/x-column", add);
+  return box;
+}
+function moveQuestion(f, k, to) {
+  commit(() => {
+    const at = f.questions.findIndex(q => q.k === k);
+    if (at >= 0 && to >= 0 && to < f.questions.length) f.questions.splice(to, 0, ...f.questions.splice(at, 1));
+  });
+}
+function card(f, q, index) {
+  const set = change => commit(() => Object.assign(q, change));
+  const box = el("div", { className: "card" + (q.on ? "" : " off") });
+  const handle = el("span", { className: "handle", textContent: "⠿", title: "Drag to reorder" });
+  handle.onmousedown = () => { box.draggable = true; };
+  box.ondragstart = e => { if (e.target === box) e.dataTransfer.setData("text/x-question", q.k); };
+  box.ondragend = () => { box.draggable = false; };
+  dropTarget(box, "text/x-question", k => moveQuestion(f, k, index));
+  const onOff = el("label", { className: "switch", title: "Use this question" },
+    el("input", { type: "checkbox", checked: q.on, onchange: e => set({ on: e.target.checked }) }), el("span"));
+  onOff.firstChild.setAttribute("aria-label", "Use " + q.title);
+  box.append(el("div", { className: "row" }, handle,
+    el("input", { className: "title", value: q.title, onchange: e => set({ title: e.target.value }) }), onOff,
+    button("↑", () => moveQuestion(f, q.k, index - 1), { title: "Move up" }),
+    button("↓", () => moveQuestion(f, q.k, index + 1), { title: "Move down" }),
+    button("✕", () => commit(() => {
+      f.questions.splice(index, 1);
+      for (const x of f.questions) x.when = x.when.filter(c => c.k !== q.k);
+    }), { title: "Delete question" })));
+
+  const sources = [["roster", "The roster"], ["mine", "My details (typed once)"], ["ask", "Ask me on each report"],
+    ["fixed", "Always the same answer"], ["today", "Today's date"], ["none", "Leave blank"]];
+  const row = el("div", { className: "grid" }, labelled("Filled from", select(sources, q.from, from =>
+    set({ from, value: "", detail: from === "mine" ? q.detail || q.title : q.detail }))));
+  if (q.from === "mine") row.append(labelled("Name of the detail", el("input", { value: q.detail, onchange: e => set({ detail: e.target.value.trim() }) })));
+  if (q.from === "fixed") row.append(labelled("Answer", control({ ...q, other: false, type: q.type === "long" ? "text" : q.type }, q.value, () => {})));
+  if (q.from === "ask") row.append(labelled("Starts as", control({ ...q, other: false, type: q.type === "long" ? "text" : q.type }, q.value, () => {}, "Blank")));
+  if (q.from === "fixed" || q.from === "ask") {
+    const input = row.lastChild.querySelector("input, select");
+    input.oninput = null;
+    input.onchange = () => set({ value: input.value });
+  }
+  box.append(row);
+  if (q.from === "roster") {
+    box.append(el("label", { textContent: "Roster column" }), slot(q.cols, cols => set({ cols })));
+    const extra = el("div", { className: "grid" });
+    if (q.cols.length > 1) extra.append(labelled("With several columns", select([["together", "Put them together"], ["first", "Use the first that has a value"]], q.join, join => set({ join }))));
+    if (q.type === "date") extra.append(labelled("If the roster is empty", select([["", "Leave blank"], ["today", "Use today"]], q.fallback, fallback => set({ fallback }))));
+    else if (isChoice(q)) extra.append(labelled("If the roster is empty", control({ ...q, type: "choice", other: false }, q.fallback, fallback => set({ fallback }), "Leave blank")));
+    box.append(extra);
+    const missing = q.cols.filter(c => students.length && colIndex(c) < 0);
+    if (missing.length === q.cols.length && students.length) box.append(el("div", { className: "fix", textContent: `The loaded roster has no column called ${missing.join(" or ")}. Drag the right one here.` }));
+    if (isChoice(q)) {
+      const unmatched = [...new Set(students.map(r => isAt(q, r)).filter(raw => raw && !matchChoice(q, raw)))].slice(0, 8);
+      if (unmatched.length) box.append(el("div", { className: "fix" }, "The roster uses words this question doesn't have. Pick what each means:",
+        ...unmatched.map(raw => el("div", { className: "pair" }, el("span", { textContent: `"${raw}" means` }),
+          select([["", "leave blank"], ...q.options.map(o => [o, o])], "", to => to && set({ rules: [...q.rules, [raw, to]] }))))));
+    }
+  }
+
+  const more = el("details", { open: openCards.has(q.k) }, el("summary", { textContent: "More: choices, roster wording, when to show" }));
+  more.ontoggle = () => openCards[more.open ? "add" : "delete"](q.k);
+  more.append(el("div", { className: "grid" },
+    labelled("Answer type", select([["text", "Short text"], ["long", "Long text"], ["choice", "Pick one"], ["checks", "Tick boxes"], ["date", "Date"], ["time", "Time"]], q.type,
+      type => set({ type, value: "", fallback: "" }))),
+    labelled("Form field number", el("input", { value: q.entry, inputMode: "numeric", onchange: e => set({ entry: e.target.value.replace(/\D/g, "") }) }))));
+  more.append(el("label", { className: "row" }, el("input", { type: "checkbox", checked: q.required, onchange: e => set({ required: e.target.checked }) }), "Required on the form"));
+  if (isChoice(q)) {
+    const area = el("textarea", { rows: Math.min(8, q.options.length + 1), value: q.options.join("\n") });
+    area.onchange = () => set({ options: area.value.split("\n").map(x => x.trim()).filter(Boolean) });
+    more.append(labelled("Choices, one per line, spelled exactly as on the form", area),
+      el("label", { className: "row" }, el("input", { type: "checkbox", checked: q.other, onchange: e => set({ other: e.target.checked }) }), 'Has an "Other" choice'));
+    more.append(el("label", { textContent: "Roster wording (when the roster says this, pick that)" }),
+      ...q.rules.map(([from, to], i) => el("div", { className: "pair" },
+        el("input", { value: from, placeholder: "Roster says", onchange: e => commit(() => { q.rules[i][0] = e.target.value; }) }), "→",
+        select([["", "choose"], ...q.options.map(o => [o, o])], to, v => commit(() => { q.rules[i][1] = v; })),
+        button("✕", () => commit(() => q.rules.splice(i, 1)), { title: "Remove wording" }))),
+      button("+ Add wording", () => commit(() => q.rules.push(["", ""]))));
+  }
+  const targets = f.questions.filter(x => x.k !== q.k && isChoice(x));
+  more.append(el("label", { textContent: q.when.length ? "Only show when any of these is true" : "Always shown" }),
+    ...q.when.map((c, i) => {
+      const t = targets.find(x => x.k === c.k);
+      const values = t ? [...t.options.map(o => [o, o]), ...(t.other ? [[OTHER, "Other"]] : [])] : [];
+      return el("div", { className: "pair" },
+        select(targets.map(x => [x.k, x.title]), c.k, k => commit(() => {
+          const next = targets.find(x => x.k === k);
+          q.when[i] = { k, v: next.options[0] || OTHER };
+        })), "is", select(values, c.v, v => commit(() => { q.when[i].v = v; })),
+        button("✕", () => commit(() => q.when.splice(i, 1)), { title: "Remove rule" }));
+    }),
+    targets.length ? button("+ Add a rule", () => commit(() => q.when.push({ k: targets[0].k, v: targets[0].options[0] || OTHER }))) : null);
+  box.append(more);
+  return box;
+}
+function renderSetup() {
+  const f = form();
+  $("formName").value = f.name;
+  $("formUrl").value = f.url;
+  $("delForm").disabled = cfg.forms.length < 2;
+  $("undo").disabled = !history.length;
+  $("headerRow").value = cfg.headerRow || "";
+  $("palette").replaceChildren(...rosterColumns().map(c => chip(c)),
+    ...(headers.length ? [] : [el("div", { className: "muted", textContent: "Load a roster on the Report tab to see its real columns." })]));
+  $("listName").replaceChildren(slot(cfg.list.name, name => commit(() => { cfg.list.name = name; })));
+  $("listIds").replaceChildren(slot(cfg.list.ids, ids => commit(() => { cfg.list.ids = ids; })));
+  $("cards").replaceChildren(...f.questions.map((q, i) => card(f, q, i)));
+}
+function renderPills() {
+  $("pills").replaceChildren(...cfg.forms.map(f => {
+    const b = el("button", { type: "button", textContent: f.name, onclick: () => switchForm(f.key) });
+    b.setAttribute("aria-pressed", f === form());
+    return b;
+  }));
+}
+function renderAll() {
+  renderPills();
+  search();
+  renderReport();
+  if (!$("setup").hidden) renderSetup();
+}
+function switchForm(key) {
+  const shared = selected ? drafts.get(selected)?.[key] : null;
+  formKey = key;
+  answers = shared ? { ...shared } : {};
+  save();
+  renderAll();
+}
+function showTab(setup) {
+  $("setup").hidden = !setup;
+  $("report").hidden = setup;
+  $("tabSetup").classList.toggle("primary", setup);
+  $("tabReport").classList.toggle("primary", !setup);
+  $("startOver").hidden = setup;
+  renderAll();
+}
+
+/* ---------- Reading a saved Google Form page ---------- */
+function parseFormPage(text) {
+  const mark = text.indexOf("FB_PUBLIC_LOAD_DATA_ = ");
+  if (mark < 0) throw new Error('No form questions in this file. Save the form page with "Webpage, HTML only" and try that file.');
+  const start = text.indexOf("[", mark), end = text.indexOf("</script", start);
+  const data = JSON.parse(text.slice(start, end).trim().replace(/;$/, ""));
+  const kinds = { 0: "text", 1: "long", 2: "choice", 3: "choice", 4: "checks", 5: "choice", 7: "choice", 9: "date", 10: "time" };
+  const questions = [];
+  for (const item of data[1][1] || []) {
+    for (const part of (kinds[item[3]] && item[4]) || []) {
+      const options = (part[1] || []).filter(o => !o[4]).map(o => String(o[0]));
+      const row = item[4].length > 1 && part[3]?.[0] ? ` (${part[3][0]})` : "";
+      questions.push({ entry: String(part[0]), title: String(item[1] || "Untitled").trim() + row, type: kinds[item[3]],
+        options, other: (part[1] || []).some(o => o[4]), required: Boolean(part[2]) });
+    }
+  }
+  const id = text.match(/forms\/(?:u\/\d+\/)?d\/e\/([\w-]{20,})/)?.[1];
+  return { title: String(data[1][8] || data[3] || "New form"), url: id ? `https://docs.google.com/forms/d/e/${id}/viewform` : "", questions };
+}
+// Updates the matching form (keeping how each question is filled) or adds a new one.
+function applyForm(page) {
+  const titles = new Set(page.questions.map(q => norm(q.title)));
+  const overlap = f => f.questions.filter(q => titles.has(norm(q.title))).length / Math.max(titles.size, f.questions.length, 1);
+  let target = cfg.forms.find(f => page.url && f.url === page.url) || cfg.forms.find(f => norm(f.name) === norm(page.title));
+  if (!target) {
+    const best = [...cfg.forms].sort((a, b) => overlap(b) - overlap(a))[0];
+    if (best && overlap(best) >= 0.6) target = best;
+  }
+  let message;
+  commit(() => {
+    const isNew = !target;
+    if (isNew) cfg.forms.push(target = { key: uid(), name: page.title, url: page.url, questions: [] });
+    const old = [...target.questions], added = [], changed = [];
+    target.questions = page.questions.map(p => {
+      let i = old.findIndex(q => q.entry === p.entry && norm(q.title) === norm(p.title));
+      if (i < 0) i = old.findIndex(q => norm(q.title) === norm(p.title));
+      if (i < 0) i = old.findIndex(q => q.entry === p.entry);
+      if (i >= 0) {
+        const [kept] = old.splice(i, 1);
+        if (JSON.stringify(kept.options) !== JSON.stringify(p.options)) changed.push(p.title);
+        return { ...kept, ...p };
+      }
+      added.push(p.title);
+      const twin = cfg.forms.flatMap(f => f.questions).find(q => norm(q.title) === norm(p.title));
+      const column = headers.find(h => norm(h) && norm(h) === norm(p.title));
+      return { k: uid(), on: true, join: "together", detail: "", value: "", fallback: "", rules: [], cols: column ? [column] : [],
+        from: column ? "roster" : "ask",
+        ...(twin ? clone({ from: twin.from, cols: twin.cols, join: twin.join, detail: twin.detail, value: twin.value, fallback: twin.fallback, rules: twin.rules }) : {}),
+        ...p, when: [] };
+    });
+    const keys = new Set(target.questions.map(q => q.k));
+    for (const q of target.questions) q.when = q.when.filter(c => keys.has(c.k));
+    if (page.url) target.url = page.url;
+    formKey = target.key;
+    message = isNew ? `Added a new form "${target.name}" with ${added.length} questions. Check how each one is filled.`
+      : `Updated "${target.name}". New: ${added.join("; ") || "none"}. Removed: ${old.map(q => q.title).join("; ") || "none"}. Choices changed: ${changed.join("; ") || "none"}. Your other settings were kept.`;
+  });
+  return message;
+}
+function validSetup(c) {
+  return c && c.list && Array.isArray(c.list.name) && Array.isArray(c.list.ids) && Array.isArray(c.forms) && c.forms.length
+    && c.forms.every(f => f.key && typeof f.url === "string" && Array.isArray(f.questions)
+      && f.questions.every(q => q.k && Array.isArray(q.options) && Array.isArray(q.cols) && Array.isArray(q.rules) && Array.isArray(q.when)));
+}
+async function importFile(file) {
+  const out = $("imported");
+  try {
+    const text = await file.text();
+    if (/\.json$/i.test(file.name)) {
+      const next = JSON.parse(text);
+      if (!validSetup(next)) throw new Error("This is not a settings file from this app.");
+      commit(() => { cfg = next; });
+      out.textContent = "Settings loaded.";
+    } else out.textContent = applyForm(parseFormPage(text));
+    out.className = "";
+  } catch (e) {
+    out.textContent = "Could not use that file: " + e.message;
+    out.className = "warn";
+  }
+}
+function download(name, text, type) {
+  const a = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- Events ---------- */
+// `pasted` is the copied sheet, used instead of a file.
+async function loadRoster(file, pasted) {
+  $("status").textContent = "Reading…";
+  $("status").className = "muted";
+  try {
+    if (!file) sheets = [{ name: "Pasted roster", rows: readCsv(pasted) }];
+    else if (/\.csv$/i.test(file.name)) sheets = [{ name: file.name, rows: readCsv(await file.text()) }];
+    else sheets = await readXlsx(await file.arrayBuffer());
+    if (!sheets.length) throw new Error("No sheets found.");
+    $("sheet").replaceChildren(...sheets.map((s, i) => new Option(s.name, i)));
+    $("sheetRow").hidden = sheets.length < 2;
+    const known = new Set(referenced().map(norm));
+    const best = Math.max(0, sheets.findIndex(s => s.rows.slice(0, 30).some(r => r.filter(x => known.has(norm(x))).length > 1)));
+    $("sheet").value = best;
+    $("search").value = "";
+    useSheet(best);
+    rosterStatus();
+    renderAll();
+    $("search").focus();
+  } catch (e) {
+    sheets = []; headers = []; students = []; selected = null;
+    $("status").textContent = `Could not read ${file ? "that file" : "what you pasted"}: ${e.message}`;
+    $("status").className = "warn";
+    renderAll();
+  }
+}
+function rosterStatus() {
+  const missing = [...new Set(form().questions.filter(q => q.on && q.from === "roster" && q.cols.length && q.cols.every(c => colIndex(c) < 0)).map(q => q.title))];
+  $("status").textContent = !students.length ? "No students found. Select the whole sheet, including the column names, and copy it again."
+    : `${students.length} student${students.length === 1 ? "" : "s"} loaded.` + (missing.length ? ` No column found for: ${missing.join(", ")}. Fix this in Setup.` : "");
+  $("status").className = missing.length || !students.length ? "warn" : "ok";
+}
+function fileDrop(zone, input, use) {
+  input.onchange = () => { if (input.files[0]) use(input.files[0]); input.value = ""; };
+  zone.ondragover = e => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); zone.classList.add("over"); } };
+  zone.ondragleave = () => zone.classList.remove("over");
+  zone.ondrop = e => { e.preventDefault(); zone.classList.remove("over"); if (e.dataTransfer.files[0]) use(e.dataTransfer.files[0]); };
+}
+// A file dropped beside a drop box would otherwise make the browser leave the app.
+for (const type of ["dragover", "drop"]) window.addEventListener(type, e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); });
+fileDrop($("pasteBox"), $("file"), loadRoster);
+fileDrop($("formDrop"), $("formFile"), importFile);
+// In case the sheet lands in the box without a paste being reported, for example when it is dragged in.
+$("pasteBox").oninput = e => {
+  const text = e.target.value;
+  if (!text.includes("\t") || text.trim().split("\n").length < 2) return;
+  e.target.value = "";
+  loadRoster(null, text);
+};
+// Ctrl+V anywhere on the Report tab: a block of cells is taken to be the roster.
+document.addEventListener("paste", e => {
+  const text = e.clipboardData.getData("text/plain");
+  const box = e.target === $("pasteBox");
+  // A file copied to the clipboard carries no text and is left to the drop and choose options.
+  if (!$("setup").hidden || (e.target.tagName === "TEXTAREA" && !box)) return;
+  if (!text.includes("\t") || text.trim().split("\n").length < 2) {
+    // Say so when something other than the sheet is pasted onto the page itself.
+    if (box) e.preventDefault();
+    if (!e.target.closest("input, select")) {
+      $("status").textContent = "What you pasted is not the roster. In the sheet, click the box above row 1, press Ctrl+C, then press Ctrl+V here.";
+      $("status").className = "warn";
+    }
+    return;
+  }
+  e.preventDefault();
+  loadRoster(null, text);
+});
+$("sheet").onchange = e => { useSheet(Number(e.target.value)); rosterStatus(); renderAll(); };
+$("search").oninput = search;
+$("search").onkeydown = e => { if (e.key === "Enter" && matches.length) choose(matches[0]); };
+$("clear").onclick = () => { selected = null; answers = {}; search(); renderReport(); };
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("open").href); $("copy").textContent = "Copied"; }
+  catch (e) { prompt("Copy this link:", $("open").href); }
+  setTimeout(() => $("copy").textContent = "Copy link", 1500);
+};
+$("tabReport").onclick = () => { if (sheets.length) rosterStatus(); showTab(false); };
+$("tabSetup").onclick = () => showTab(true);
+// Back to a blank page: no roster, no report. "Your details" and the setup stay.
+$("startOver").onclick = () => {
+  const used = students.length || Object.values(answers).some(v => [].concat(v).some(Boolean));
+  if (used && !confirm("Clear the roster and everything entered for reports, including leaving and return times? Your details stay.")) return;
+  sheets = []; sheetIndex = 0; headers = []; students = []; selected = null; answers = {};
+  drafts.clear();
+  $("search").value = ""; $("pasteBox").value = ""; $("sheetRow").hidden = true; $("sheet").replaceChildren();
+  $("status").textContent = "No roster loaded yet.";
+  $("status").className = "warn";
+  renderAll();
+  scrollTo(0, 0);
+};
+$("formName").onchange = e => commit(() => { form().name = e.target.value.trim() || "Form"; });
+$("formUrl").onchange = e => commit(() => { form().url = e.target.value.trim(); });
+$("headerRow").onchange = e => commit(() => { cfg.headerRow = Math.max(0, Number(e.target.value) || 0); if (sheets.length) useSheet(sheetIndex); });
+$("addForm").onclick = () => commit(() => { formKey = uid(); cfg.forms.push({ key: formKey, name: "New form", url: "", questions: [] }); answers = {}; });
+$("copyForm").onclick = () => commit(() => {
+  const next = clone(form());
+  next.key = formKey = uid();
+  next.name += " (copy)";
+  cfg.forms.push(next);
+});
+$("delForm").onclick = () => {
+  if (confirm(`Delete the form "${form().name}"? Undo brings it back.`)) commit(() => { cfg.forms.splice(cfg.forms.indexOf(form()), 1); formKey = cfg.forms[0].key; answers = {}; });
+};
+$("addQuestion").onclick = () => {
+  commit(() => form().questions.push({ k: uid(), entry: "", title: "New question", type: "text", options: [], other: false, required: false, on: true,
+    from: "ask", cols: [], join: "together", detail: "", value: "", fallback: "", rules: [], when: [] }));
+  $("cards").lastElementChild.scrollIntoView({ block: "center" });
+};
+$("undo").onclick = () => {
+  if (!history.length) return;
+  cfg = JSON.parse(history.pop());
+  save();
+  renderAll();
+};
+$("reset").onclick = () => {
+  if (confirm("Go back to the setup this copy of the app came with? Undo brings your changes back.")) commit(() => { cfg = clone(builtin); });
+};
+$("shareFile").onclick = () => download("incident-report-catalyst-settings.json", JSON.stringify(cfg, null, 1), "application/json");
+$("shareApp").onclick = () => {
+  const data = JSON.stringify({ ...cfg, stamp: "shared-" + Date.now().toString(36) }).replace(/</g, "\\u003c");
+  download("Incident Report Catalyst.html", SOURCE.replace(/(<script type="application\/json" id="builtin">)[\s\S]*?(<\/script>)/, (all, a, b) => a + data + b), "text/html");
+};
+window.addEventListener("beforeunload", e => { if (students.some(isOut)) e.preventDefault(); });
+showTab(false);
+</script>
+</body>
+</html>
